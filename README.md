@@ -1,13 +1,14 @@
 # Luau mods
 
-Animal Crossing: New Horizons (3.0.3) mods, rewritten in Luau. Each folder is a mod: copy it into `mods`.
+Animal Crossing: New Horizons (3.0.3) mods in Luau, rewritten ones and new ones. Each folder is a mod: copy it into `mods`.
 
 | | Original | License |
 |---|---|---|
 | `qol` | [QoL Enhancements](https://github.com/clintxs/acnh-qol-enhancements) by clintxs | [GPL-2.0](qol/LICENSE) |
 | `mapicons` | [Live Map Icons](https://github.com/Waloze/acnh-live-map-icons) by Waloze | [GPL-2.0](mapicons/LICENSE) |
 | `acnh_mouth` | [acnh_mouth](https://github.com/crackheadakira/acnh_mouth) by crackheadakira | [MIT](acnh_mouth/LICENSE) |
+| `timetravel` | New: a window to move the time while you play | |
 
-These are changed versions, made in 2026: problems with them are not the original authors'.
+The rewritten ones are changed versions, made in 2026: problems with them are not the original authors'.
 
 To make your own, start from [luau-mod-template](https://github.com/acnhmodding/luau-mod-template).
