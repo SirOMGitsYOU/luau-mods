@@ -1,6 +1,6 @@
--- Time Travel: a NookPhone app to move the island's time while you play. "Next day" goes to 5 AM: the game shows its new day
--- once the phone is away, as when you are awake at 4:59. Nothing is kept: a game that starts again is back at the console's
--- time.
+-- Time Travel: a NookPhone app to move the island's time while you play. "Next day" goes to 5 AM and puts the phone away:
+-- the game then shows its new day, as when you are awake at 4:59. Nothing is kept: a game that starts again is back at the
+-- console's time.
 local phone = require("@acnh/phone")
 local types = require("./types")
 
@@ -10,14 +10,14 @@ local NEW_DAY = 5 * HOUR
 
 local main = types.Main(game.base)
 
-local function nowText()
-    local now = main.clock.now
-    local hour = (now.hour + 11) % 12 + 1
-    return string.format(
-        "%04d-%02d-%02d   %d:%02d:%02d %s",
-        now.year, now.month, now.day, hour, now.minute, now.second,
-        if now.hour < 12 then "AM" else "PM"
-    )
+local function nowAs(format)
+    return function()
+        local now = main.clock.now
+        local text = os.date("!" .. format, os.time({
+            year = now.year, month = now.month, day = now.day, hour = now.hour, min = now.minute, sec = now.second,
+        }))
+        return (string.gsub(text, "^0", ""))
+    end
 end
 
 -- Why the time cannot move now
@@ -34,51 +34,49 @@ local function held()
     return nil
 end
 
+local function isFree()
+    return held() == nil
+end
+
 local function travel(time)
-    if held() then
-        return
-    end
     local date, request = os.date("!*t", time), main.clock.request
     request.year, request.month, request.day = date.year, date.month, date.day
     request.hour, request.minute, request.second = date.hour, date.min, date.sec
     main.clock.requested = true
 end
 
-local function later(seconds)
-    return function()
-        travel(main.clock.time + seconds)
-    end
-end
-
 phone.app({
     name = "Time Travel",
     icon = "Layout_TimeTravel",
+    color = { 120, 110, 220 },
     page = function(page)
         local clock = main.clock
-        local newDay = false
 
-        page:text("Time Travel", { y = 400 })
-        page:text(nowText, { y = 280 })
+        local function button(text, f)
+            page:button(text, f, { enabled = isFree })
+        end
 
-        page:button("1 hour later", { x = -330, y = 130 }, later(HOUR))
-        page:button("6 hours later", { x = 330, y = 130 }, later(6 * HOUR))
-        page:button("Next day, 5 AM", { x = -330, y = -40 }, function()
-            newDay = not held()
-            travel(((clock.time - NEW_DAY) // DAY + 1) * DAY + NEW_DAY)
-        end)
-        page:button("Real time", { x = 330, y = -40 }, function()
-            travel(clock.deviceTime + clock.zone)
-        end)
-        page:button(function()
-            return if clock.speed == "stopped" then "Start the time" else "Stop the time"
-        end, { y = -210 }, function()
-            if not held() then
-                clock.speed = if clock.speed == "stopped" then "normal" else "stopped"
-            end
-        end)
+        page:text(nowAs("%I:%M:%S %p"), { size = "big" })
+        page:text(nowAs("%A, %B %d, %Y"), { size = "small" })
+        page:space(8)
 
-        page:text(function()
-            return held() or if newDay then "Put the phone away for the new day to start." else ""
-        end, { y = -360 })
+        page:row(function()
+            button("+1 hour", function() travel(clock.time + HOUR) end)
+            button("+6 hours", function() travel(clock.time + 6 * HOUR) end)
+        end)
+        page:row(function()
+            button("Next day", function()
+                travel(((clock.time - NEW_DAY) // DAY + 1) * DAY + NEW_DAY)
+                page:close()
+            end)
+            button("Real time", function() travel(clock.deviceTime + clock.zone) end)
+        end)
+        page:toggle("Stop the time", function()
+            return clock.speed == "stopped"
+        end, function(on)
+            clock.speed = if on then "stopped" else "normal"
+        end, { enabled = isFree })
+
+        page:text(function() return held() or "" end, { size = "small" })
     end,
 })
