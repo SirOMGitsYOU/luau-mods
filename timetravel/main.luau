@@ -49,34 +49,32 @@ phone.app({
     name = "Time Travel",
     icon = "Layout_TimeTravel",
     color = { 120, 110, 220 },
-    page = function(page)
+    page = function(column)
         local clock = main.clock
 
-        local function button(text, f)
-            page:button(text, f, { enabled = isFree })
+        column:text(nowAs("%I:%M:%S %p"), { size = 64 })
+        column:text(nowAs("%A, %B %d, %Y"), { size = 28 })
+        column:space(8)
+
+        local function button(line, text, f)
+            line:button({ text = text, onPress = f, enabled = isFree })
         end
 
-        page:text(nowAs("%I:%M:%S %p"), { size = "big" })
-        page:text(nowAs("%A, %B %d, %Y"), { size = "small" })
-        page:space(8)
-
-        page:row(function()
-            button("+1 hour", function() travel(clock.time + HOUR) end)
-            button("+6 hours", function() travel(clock.time + 6 * HOUR) end)
+        local line = column:row({ gap = 12 })
+        button(line, "+1 hour", function() travel(clock.time + HOUR) end)
+        button(line, "+6 hours", function() travel(clock.time + 6 * HOUR) end)
+        line = column:row({ gap = 12 })
+        button(line, "Next day", function()
+            travel(((clock.time - NEW_DAY) // DAY + 1) * DAY + NEW_DAY)
+            phone.close()
         end)
-        page:row(function()
-            button("Next day", function()
-                travel(((clock.time - NEW_DAY) // DAY + 1) * DAY + NEW_DAY)
-                page:close()
-            end)
-            button("Real time", function() travel(clock.deviceTime + clock.zone) end)
-        end)
-        page:toggle("Stop the time", function()
+        button(line, "Real time", function() travel(clock.deviceTime + clock.zone) end)
+        column:toggle("Stop the time", function()
             return clock.speed == "stopped"
         end, function(on)
             clock.speed = if on then "stopped" else "normal"
         end, { enabled = isFree })
 
-        page:text(function() return held() or "" end, { size = "small" })
+        column:text(function() return held() or "" end, { size = 28 })
     end,
 })
