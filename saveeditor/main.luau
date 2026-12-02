@@ -22,6 +22,7 @@ local CARD_HIDDEN = {
     "P_CaptureSh_00", "L_LoadingIcon_00", "P_Icon_00",
 }
 local NOT_LEARNED = 0.35
+local FORM = 1100 -- as wide as the bank app's window (1000), with the cursor's room
 
 -- A recipe's card, as LRecipeBtn_BoardColor at the frame of its BoardColorID: the face it shows, and that face's black and
 -- white (the animation's values, raw); none for the Nook card's, which has its own
@@ -302,6 +303,7 @@ function pages.Player(body)
         local player = me()
         return if player then player.name else ""
     end, { size = 44, room = 24 })
+    body = body:column({ width = FORM, gap = 16 })
     amount(body, "Bells in the pockets", function(p) return p:bells() end, function(p, by) p:addBells(by) end)
     amount(body, "Bells in the bank", function(p) return p:savings() end, function(p, by) p:addSavings(by) end)
     amount(body, "Nook Miles", function(p) return p:miles() end, function(p, by) p:addMiles(by) end, 7)
@@ -467,10 +469,9 @@ function pages.Villagers(body)
         body:text("Nobody lives here yet", { size = 36, color = INK })
         return
     end
-    local list = body:scroll({ width = 1400, height = 640, gap = 14 })
+    local list = body:scroll({ width = FORM, height = 640, gap = 14 })
     for _, villager in villagers do
-        local line = list:row({ gap = 24 })
-        line:slider(villager.name or villager.id, function()
+        list:slider(villager.name or villager.id, function()
             local player = me()
             return if player then villager:friendship(player) else 0
         end, function(value)
@@ -478,8 +479,7 @@ function pages.Villagers(body)
             if player then
                 villager:addFriendship(player, value - villager:friendship(player))
             end
-        end, { min = 0, max = 255, width = 1280 })
-        line:image({ width = 96, height = 96, texture = `Layout_NpcIcon_{villager.id}` }) -- at its right: the cursor is at its left
+        end, { min = 0, max = 255, icon = `Layout_NpcIcon_{villager.id}` })
     end
 end
 
@@ -502,7 +502,7 @@ function pages.Island(body)
             end
         end, { letters = 3 })
     end
-    local grid = body:scroll({ width = 1400, height = 640, gap = 12 })
+    local grid = body:scroll({ width = FORM, height = 640, gap = 12 })
     body = grid
     price("Daisy Mae sells at", function(k) return k.KaburibaKabuka end, function(k, v) k.KaburibaKabuka = v end)
     for day, name in DAYS do
