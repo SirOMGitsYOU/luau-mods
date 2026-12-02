@@ -8,6 +8,9 @@ Animal Crossing: New Horizons (3.0.3) mods in Luau, rewritten ones and new ones.
 | `mapicons` | [Live Map Icons](https://github.com/Waloze/acnh-live-map-icons) by Waloze | [GPL-2.0](mapicons/LICENSE) |
 | `acnh_mouth` | [acnh_mouth](https://github.com/crackheadakira/acnh_mouth) by crackheadakira | [MIT](acnh_mouth/LICENSE) |
 | `timetravel` | New: a NookPhone app to move the time while you play | |
+| `saveeditor` | New: a NookPhone app that edits the save while you play | |
+| `graphics` | New: the game's graphics settings in a window, to change while it runs | |
+| `hello` | New: a test of the whole API: the save, a hook, a window with buttons | |
 
 The rewritten ones are changed versions, made in 2026: problems with them are not the original authors'.
 
