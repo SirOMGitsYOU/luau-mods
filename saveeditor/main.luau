@@ -73,16 +73,6 @@ local BOARD = {
 local NO_ITEM = 0xfffe
 local SEARCH_PER_FRAME = 400 -- names asked a frame: all of them take a second
 
-local function digits(n)
-    local text = tostring(n)
-    while true do
-        local more, changes = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-        text = more
-        if changes == 0 then
-            return text
-        end
-    end
-end
 
 -- ---- items ---------------------------------------------------------------------------------------------------------
 
@@ -286,16 +276,16 @@ end
 
 local me = perFrame(acnh.me)
 
-local function amount(body, text, get, add, letters)
+local function amount(body, text, get, add, most, unit)
     body:input(text, function()
         local player = me()
-        return if player then digits(get(player)) else "-"
-    end, function(typed)
-        local wanted, player = tonumber((string.gsub(typed, "[^%d]", ""))), me()
-        if wanted and player then
+        return player and get(player)
+    end, function(wanted)
+        local player = me()
+        if player then
             add(player, wanted - get(player))
         end
-    end, { letters = letters or 9 })
+    end, { max = most, unit = unit })
 end
 
 function pages.Player(body)
@@ -304,11 +294,11 @@ function pages.Player(body)
         return if player then player.name else ""
     end, { size = 44, room = 24 })
     body = body:column({ width = FORM, gap = 16 })
-    amount(body, "Bells in the pockets", function(p) return p:bells() end, function(p, by) p:addBells(by) end)
-    amount(body, "Bells in the bank", function(p) return p:savings() end, function(p, by) p:addSavings(by) end)
-    amount(body, "Nook Miles", function(p) return p:miles() end, function(p, by) p:addMiles(by) end, 7)
-    amount(body, "Hotel tickets", function(p) return p:tickets() end, function(p, by) p:addTickets(by) end, 6)
-    amount(body, "Poki", function() return acnh.poki() end, function(_, by) acnh.addPoki(by) end, 6)
+    amount(body, "Bells in the pockets", function(p) return p:bells() end, function(p, by) p:addBells(by) end, 999999999, "Bells")
+    amount(body, "Bells in the bank", function(p) return p:savings() end, function(p, by) p:addSavings(by) end, 999999999, "Bells")
+    amount(body, "Nook Miles", function(p) return p:miles() end, function(p, by) p:addMiles(by) end, 9999999, "Miles")
+    amount(body, "Hotel tickets", function(p) return p:tickets() end, function(p, by) p:addTickets(by) end, 999999)
+    amount(body, "Poki", function() return acnh.poki() end, function(_, by) acnh.addPoki(by) end, 999999, "Poki")
 end
 
 -- A grid of slots: count() of them, slotAt(index) from 1
@@ -350,8 +340,8 @@ local function slotGrid(body, count, slotAt)
                         end
                     end)
                 elseif choice == 2 then
-                    screen.prompt({ text = tostring(countOf(slot)), letters = 3 }, function(typed)
-                        local count, now = typed and tonumber(typed), slotAt(index)
+                    screen.prompt({ max = 999, title = "How many" }, function(count)
+                        local now = slotAt(index)
                         if count and isThere(now) then
                             setCount(now, count)
                         end
@@ -494,13 +484,13 @@ function pages.Island(body)
     local function price(text, get, set)
         body:input(text, function()
             local kabu = turnips()
-            return if kabu then `{get(kabu)} Bells` else "-"
-        end, function(typed)
-            local wanted, kabu = tonumber((string.gsub(typed, "[^%d]", ""))), turnips()
-            if wanted and kabu then
-                set(kabu, math.clamp(wanted, 1, 999))
+            return kabu and get(kabu)
+        end, function(wanted)
+            local kabu = turnips()
+            if kabu then
+                set(kabu, math.max(wanted, 1))
             end
-        end, { letters = 3 })
+        end, { max = 999, unit = "Bells" })
     end
     local grid = body:scroll({ width = FORM, height = 640, gap = 12 })
     body = grid
