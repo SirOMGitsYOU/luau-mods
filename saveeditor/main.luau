@@ -6,8 +6,69 @@ local screen = require("@acnh/screen")
 local tables = require("@acnh/tables")
 local types = acnh.types
 
-local PAPER, CARD, INK, SOFT = { 247, 241, 216 }, { 255, 252, 240 }, { 118, 105, 85 }, { 190, 180, 160 }
+local PAPER, INK = { 247, 241, 216 }, { 118, 105, 85 }
 local COLOR = { 237, 154, 33 }
+
+-- The storage's (LStorageBtn, in LBtnListStorage): its picture 128 at 1.2, its count's place and ink
+local SHELF, SHELF_COLUMNS, SHELF_ROW, SHELF_ICON = "LStorageBtn", 8, { 198, 190 }, 128 * 1.2
+local SHELF_COUNT, SHELF_INK = { 34, -38 }, { 49, 42, 31 }
+local SHELF_HIDDEN = { "P_Icon_00", "L_LoadingIcon_00", "N_Equip_00", "N_EfEmpty_00" } -- ours is over it
+
+-- The DIY app's cards (LRecipeBtn, in LRecipeBtnList): N_Btn_00 at 0.85, its picture 256 at 0.7 in N_Icon_00 at y 8
+local CARD, CARD_COLUMNS, CARD_ROW, CARD_SCALE = "LRecipeBtn", 5, { 206, 316 }, 0.85
+local CARD_ICON, CARD_ICON_UP = 256 * 0.7 * CARD_SCALE, 8 * CARD_SCALE
+local CARD_HIDDEN = {
+    "N_FavInv_00", "N_DateInv_00", "N_Fav_00", "N_RemakeOK_00", "N_Align_01", "N_Ef_00", "N_CaptureSh_00",
+    "P_CaptureSh_00", "L_LoadingIcon_00", "P_Icon_00",
+}
+local NOT_LEARNED = 0.35
+
+-- A recipe's card, as LRecipeBtn_BoardColor at the frame of its BoardColorID: the face it shows, and that face's black and
+-- white (the animation's values, raw); none for the Nook card's, which has its own
+local CARD_FACES = { "DIY", "Cook", "Tapa", "Nook" }
+local BOARD = {
+    [12] = { "DIY", { 185, 27, 27 }, { 177, 21, 21 } },
+    [13] = { "DIY", { 215, 187, 49 }, { 212, 170, 34 } },
+    [14] = { "DIY", { 81, 178, 54 }, { 69, 166, 37 } },
+    [15] = { "DIY", { 133, 176, 219 }, { 113, 161, 209 } },
+    [16] = { "DIY", { 135, 91, 41 }, { 120, 76, 26 } },
+    [17] = { "DIY", { 132, 132, 136 }, { 117, 117, 123 } },
+    [40] = { "DIY", { 255, 129, 129 }, { 251, 113, 113 } },
+    [41] = { "DIY", { 212, 186, 110 }, { 198, 168, 80 } },
+    [42] = { "DIY", { 81, 38, 12 }, { 71, 31, 10 } },
+    [43] = { "DIY", { 248, 149, 36 }, { 247, 131, 30 } },
+    [44] = { "DIY", { 184, 137, 210 }, { 177, 116, 211 } },
+    [45] = { "DIY", { 39, 39, 42 }, { 34, 34, 38 } },
+    [46] = { "DIY", { 217, 216, 211 }, { 193, 193, 191 } },
+    [47] = { "DIY", { 181, 149, 46 }, { 165, 127, 34 } },
+    [48] = { "DIY", { 92, 92, 97 }, { 109, 110, 116 } },
+    [49] = { "Nook" },
+    [50] = { "DIY", { 254, 237, 131 }, { 254, 219, 107 } },
+    [51] = { "Tapa", { 132, 132, 136 }, { 117, 117, 123 } },
+    [52] = { "Tapa", { 81, 38, 12 }, { 71, 31, 10 } },
+    [53] = { "Tapa", { 39, 39, 42 }, { 34, 34, 38 } },
+    [54] = { "Tapa", { 181, 149, 46 }, { 165, 127, 34 } },
+    [55] = { "Tapa", { 135, 91, 41 }, { 120, 76, 26 } },
+    [56] = { "DIY", { 21, 51, 11 }, { 18, 46, 9 } },
+    [60] = { "Cook", { 27, 107, 205 }, { 91, 164, 255 } },
+    [61] = { "Cook", { 176, 184, 159 }, { 203, 210, 189 } },
+    [62] = { "Cook", { 57, 23, 18 }, { 75, 33, 27 } },
+    [63] = { "Cook", { 96, 31, 5 }, { 120, 45, 15 } },
+    [64] = { "Cook", { 163, 128, 72 }, { 190, 156, 101 } },
+    [65] = { "Cook", { 28, 30, 31 }, { 40, 43, 42 } },
+    [66] = { "Cook", { 124, 180, 57 }, { 160, 210, 100 } },
+    [67] = { "Cook", { 9, 21, 8 }, { 16, 33, 13 } },
+    [68] = { "Cook", { 71, 179, 164 }, { 101, 200, 175 } },
+    [69] = { "Cook", { 13, 14, 43 }, { 22, 27, 57 } },
+    [70] = { "Cook", { 255, 193, 156 }, { 255, 220, 180 } },
+    [71] = { "Cook", { 110, 14, 14 }, { 132, 23, 23 } },
+    [72] = { "Cook", { 223, 211, 83 }, { 255, 230, 134 } },
+    [73] = { "Cook", { 243, 157, 46 }, { 255, 181, 85 } },
+    [74] = { "Cook", { 31, 16, 37 }, { 45, 22, 53 } },
+    [75] = { "Cook", { 100, 72, 22 }, { 125, 97, 33 } },
+    [76] = { "Cook", { 115, 189, 231 }, { 178, 223, 244 } },
+    [77] = { "Cook", { 91, 80, 72 }, { 115, 108, 101 } },
+}
 local NO_ITEM = 0xfffe
 local SEARCH_PER_FRAME = 400 -- names asked a frame: all of them take a second
 
@@ -34,6 +95,61 @@ local function nameOf(id)
         names[id] = name
     end
     return name
+end
+
+local function hide(names)
+    return function(control)
+        for _, name in names do
+            local pane = control:find(name)
+            if pane then
+                pane.visible = false
+            end
+        end
+    end
+end
+
+-- The menus' background: the dots over paper
+local function background(root)
+    root:rect({ width = 1920, height = 1080, color = PAPER })
+    root:part("LCmnBg")
+end
+
+-- A grid as the storage's, of count() slots: icon(index) and count(index) of each, the name of the one the cursor is on
+-- below it
+local function shelf(body, props)
+    local width = SHELF_COLUMNS * SHELF_ROW[1]
+    local grid
+    grid = body:list({
+        width = width, height = props.rows * SHELF_ROW[2], columns = SHELF_COLUMNS, rowHeight = SHELF_ROW[2], gap = 0,
+        count = props.count, onPress = props.onPress,
+        cell = function(cell, index)
+            cell:part(SHELF, { onFrame = hide(SHELF_HIDDEN) })
+            cell:image({ width = SHELF_ICON, height = SHELF_ICON, texture = function()
+                return props.icon(index())
+            end })
+            cell:text(function()
+                local count = props.number and props.number(index()) or 1
+                return if count > 1 then tostring(count) else ""
+            end, { x = SHELF_COUNT[1], y = SHELF_COUNT[2], size = 30, color = SHELF_INK, room = 4 })
+        end,
+    })
+    body:text(function()
+        local focused = grid.owner.focused
+        return focused and focused.of == grid and props.name(focused.index) or ""
+    end, { size = 36, color = INK, room = 48 })
+    return grid
+end
+
+local pictures = {} -- by UniqueID: the item's own (item:picture()), or its icon when it has none
+
+local function pictureOf(id)
+    local picture = pictures[id]
+    if not picture then
+        local item = acnh.item(id)
+        picture = item and (if item:picture() ~= "" then item:picture() else item:icon()) or ""
+        pictures[id] = picture
+    end
+    return if picture ~= "" then picture else nil
 end
 
 local function isThere(slot)
@@ -83,35 +199,26 @@ local pick
 pick = screen.new({
     color = COLOR,
     build = function(root)
-        root:rect({ width = 1920, height = 1080, color = { 0, 0, 0 }, alpha = 0.5 })
-        local panel = root:panel({ width = 1760, height = 1000, radius = 56, color = PAPER })
-        local column = panel:column({ width = 1660, gap = 16 })
+        background(root)
+        local column = root:column({ width = 1660, gap = 16 })
         column:text(function()
             if picker.search and picker.searched < #allIds() then
                 return `Looking for "{picker.search}"... {picker.searched * 100 // #allIds()}%`
             end
             return if picker.search then `{#shownIds()} with "{picker.search}"` else "Pick an item"
         end, { size = 40, room = 64 })
-        local list = column:list({
-            width = 1660, height = 820, columns = 8, rowHeight = 190, gap = 14,
+        local list = shelf(column, {
+            rows = 4,
             count = function()
                 return #shownIds()
             end,
-            cell = function(cell, index)
-                local function id()
-                    return shownIds()[index()]
-                end
-                cell:panel({ width = 196, height = 190, radius = 28, color = CARD })
-                cell:image({
-                    y = 22, width = 110, height = 110,
-                    texture = function()
-                        local item = id() and acnh.item(id())
-                        return item and item:icon()
-                    end,
-                })
-                cell:text(function()
-                    return id() and nameOf(id()) or ""
-                end, { y = -60, width = 186, size = 22, color = INK, room = 48 })
+            icon = function(index)
+                local id = shownIds()[index]
+                return id and pictureOf(id)
+            end,
+            name = function(index)
+                local id = shownIds()[index]
+                return id and nameOf(id)
             end,
             onPress = function(index)
                 local id, done = shownIds()[index], picker.done
@@ -204,23 +311,19 @@ end
 
 -- A grid of slots: count() of them, slotAt(index) from 1
 local function slotGrid(body, count, slotAt)
-    local grid = body:list({
-        width = 1600, height = 600, columns = 10, rowHeight = 140, gap = 14,
-        count = count,
-        cell = function(cell, index)
-            cell:panel({ width = 146, height = 140, radius = 28, color = CARD })
-            cell:image({
-                width = 110, height = 110,
-                texture = function()
-                    local slot = slotAt(index())
-                    return if isThere(slot) then slot:icon() else nil
-                end,
-            })
-            cell:text(function()
-                local slot = slotAt(index())
-                local count = if isThere(slot) then countOf(slot) else 1
-                return if count > 1 then tostring(count) else ""
-            end, { x = 40, y = -44, size = 26, color = INK, room = 4 })
+    shelf(body, {
+        rows = 3, count = count,
+        icon = function(index)
+            local slot = slotAt(index)
+            return if isThere(slot) then slot:icon() else nil
+        end,
+        number = function(index)
+            local slot = slotAt(index)
+            return if isThere(slot) then countOf(slot) else 1
+        end,
+        name = function(index)
+            local slot = slotAt(index)
+            return if isThere(slot) then nameOf(slot.UniqueID) else nil
         end,
         onPress = function(index)
             local slot = slotAt(index)
@@ -257,11 +360,6 @@ local function slotGrid(body, count, slotAt)
             end)
         end,
     })
-    body:text(function()
-        local focused = grid.owner.focused
-        local slot = focused and focused.of == grid and slotAt(focused.index)
-        return if isThere(slot) then nameOf(slot.UniqueID) else ""
-    end, { size = 36, color = INK, room = 48 })
 end
 
 function pages.Pockets(body)
@@ -311,19 +409,50 @@ function pages.Recipes(body)
         end
         return `{count} of {#recipes} learned`
     end), { size = 36, color = INK, room = 32 })
-    body:list({
-        width = 1600, height = 560, columns = 2, rowHeight = 90, gap = 12, size = 30,
+    local hideCard = hide(CARD_HIDDEN)
+    local cards = body:list({
+        width = CARD_COLUMNS * CARD_ROW[1], height = 2 * CARD_ROW[2], columns = CARD_COLUMNS, rowHeight = CARD_ROW[2], gap = 0, around = 1, -- a card takes some 200 KB of the screen's 8 MB
         count = #recipes,
-        text = function(index)
-            return nameOf(recipes[index - 1].Item)
-        end,
-        value = function(index)
-            return if learned(index) then "Learned" else "-"
+        cell = function(cell, index)
+            local function alpha()
+                return if learned(index()) then 1 else NOT_LEARNED
+            end
+            cell:part(CARD, {
+                alpha = alpha,
+                onFrame = function(control)
+                    hideCard(control)
+                    local board = BOARD[recipes[index() - 1].BoardColorID]
+                    local face, black, white = if board then board[1] else "DIY", board and board[2], board and board[3]
+                    for _, each in CARD_FACES do
+                        control:find(`N_Card{each}_00`).visible = each == face
+                    end
+                    if black then
+                        local material = control:find(`P_Card{face}_00`):material(0)
+                        for i = 1, 3 do
+                            material.black[i - 1], material.white[i - 1] = black[i], white[i]
+                        end
+                    end
+                end,
+            })
+            cell:image({
+                y = CARD_ICON_UP, width = CARD_ICON, height = CARD_ICON, alpha = alpha,
+                texture = function()
+                    return pictureOf(recipes[index() - 1].Item)
+                end,
+            })
         end,
         onPress = function(index)
             learn(index, not learned(index))
         end,
     })
+    body:text(function()
+        local focused = cards.owner.focused
+        if not (focused and focused.of == cards) then
+            return ""
+        end
+        local name = nameOf(recipes[focused.index - 1].Item)
+        return if learned(focused.index) then name else `{name} (not learned)`
+    end, { size = 36, color = INK, room = 64 })
     body.owner:key("x", "Learn all", function()
         for i = 1, #recipes do
             learn(i, true)
@@ -340,7 +469,8 @@ function pages.Villagers(body)
     end
     local list = body:scroll({ width = 1400, height = 640, gap = 14 })
     for _, villager in villagers do
-        list:slider(villager.name or villager.id, function()
+        local line = list:row({ gap = 24 })
+        line:slider(villager.name or villager.id, function()
             local player = me()
             return if player then villager:friendship(player) else 0
         end, function(value)
@@ -348,7 +478,8 @@ function pages.Villagers(body)
             if player then
                 villager:addFriendship(player, value - villager:friendship(player))
             end
-        end, { min = 0, max = 255 })
+        end, { min = 0, max = 255, width = 1280 })
+        line:image({ width = 96, height = 96, texture = `Layout_NpcIcon_{villager.id}` }) -- at its right: the cursor is at its left
     end
 end
 
@@ -401,7 +532,7 @@ local editor
 editor = screen.new({
     color = COLOR,
     build = function(root)
-        root:rect({ width = 1920, height = 1080, color = PAPER })
+        background(root)
         local tabs = root:tabs(TABS, function()
             return shown
         end, function(name)
@@ -411,8 +542,7 @@ editor = screen.new({
             pages[name](body)
         end)
         tabs.props.y = TABS_Y
-        local card = root:panel({ y = -70, width = 1760, height = 820, radius = 56, color = CARD })
-        body = card:column({ width = 1660, gap = 16 })
+        body = root:column({ y = -60, width = 1660, gap = 16 })
         pages[shown](body)
     end,
 })
