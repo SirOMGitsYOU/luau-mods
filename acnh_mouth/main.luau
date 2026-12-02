@@ -1,20 +1,21 @@
 -- crackheadakira's acnh_mouth (3.0.3) in Luau: the character maker's four mouth buttons become a scroll list of every
 -- row of CharaMakeMouthTypeParam. Needs the mod's romfs (a CharaMake layout with the list, the new mouths' models).
 local ui = require("@acnh/ui")
-local types = require("./types")
+local types = require("@acnh").types
 
 local REQUEST_NONE, REQUEST_FOCUS, REQUEST_DECIDE, REQUEST_UPDATE_ANCHOR = -1, 2, 3, 5
 local MOUTH = 6 -- the category, and its group of buttons
 
 local maker -- of the open character maker: seq, list, icons by slot, the mouth of each item, whether it is shown
-local face = types.FaceParams.new()
+local face = types.CharaMakeFace.new()
 
 local function makerOf(seq)
     return if maker and maker.seq == seq then maker else nil
 end
 
 local function rowCount()
-    local rows = types.MakeParamMgr.instance().mouths
+    local mgr = types.CharaMakeParamMgr.instance()
+    local rows = mgr and mgr.mouths
     return if rows then rows:rowCount() else 0
 end
 
@@ -83,7 +84,7 @@ ui.pages.CharaMakePage.onBuilt(function(page)
     page:onReady(function(seq)
         own.seq = types.CharaMakeSeq(seq)
         for slot, button in list:buttons() do
-            local icon = types.PlayerIcon.find(button.childList)
+            local icon = types.CharaMakeIconCtrl.find(button.childList)
             if icon then
                 icon.textures = own.seq.iconTextures
                 for _, part in icon.parts do
