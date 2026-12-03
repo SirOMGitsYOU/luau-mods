@@ -4,7 +4,6 @@ local ui = require("@acnh/ui")
 local types = require("@acnh").types
 
 local REQUEST_NONE, REQUEST_FOCUS, REQUEST_DECIDE, REQUEST_UPDATE_ANCHOR = -1, 2, 3, 5
-local MOUTH = 6 -- the request's category
 
 local maker -- of the open character maker: seq, list, icons by slot, the mouth of each item, whether it is shown
 local face = types.CharaMakeFace.new()
@@ -34,7 +33,7 @@ end
 local function post(own, state, item)
     local request = own.seq.request
     if request.state == REQUEST_NONE then
-        request.state, request.item, request.category = state, item, MOUTH
+        request.state, request.item, request.category = state, item, "mouth"
     end
 end
 
