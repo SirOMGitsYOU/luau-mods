@@ -40,7 +40,7 @@ local function naming(method, withVariants, f)
 end
 
 naming(types.ItemBalloon.show, true, function(_, _, player)
-    return settings.catalogStars and player and player[0]
+    return settings.catalogStars and player and player.index
 end)
 
 -- Shops, the pockets, storage...: what the cursor is on
