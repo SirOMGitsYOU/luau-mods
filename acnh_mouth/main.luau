@@ -4,7 +4,7 @@ local ui = require("@acnh/ui")
 local types = require("@acnh").types
 
 local REQUEST_NONE, REQUEST_FOCUS, REQUEST_DECIDE, REQUEST_UPDATE_ANCHOR = -1, 2, 3, 5
-local MOUTH = 6 -- the category, and its group of buttons
+local MOUTH = 6 -- the request's category
 
 local maker -- of the open character maker: seq, list, icons by slot, the mouth of each item, whether it is shown
 local face = types.CharaMakeFace.new()
@@ -132,7 +132,7 @@ end)
 
 -- Turns a tab's buttons on and off
 types.CharaMakeSeq.enableGroup:replace(function(original, seq, group, enable, mode)
-    local own = group == MOUTH and makerOf(seq)
+    local own = group == "mouth" and makerOf(seq)
     original(seq, group, if own then 0 else enable, mode)
     if own then
         own.shown = bit32.band(enable, 1) == 1
