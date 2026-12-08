@@ -1,0 +1,106 @@
+-- Fishing: a hooked fish is only caught once you keep it in the green bar long enough. Hold A to lift the bar.
+local acnh = require("@acnh")
+local screen = require("@acnh/screen")
+local types = acnh.types
+
+local settings = game.settings({
+    { "difficulty", 1, min = 0.5, max = 2, step = 0.25, name = "Difficulty" },
+})
+
+local BAR, ZONE, FISH = 560, 140, 64 -- heights
+local LIFT, FALL = 1800, 1400 -- of the bar, a second
+local FILL, DRAIN = 0.35, 0.25 -- of the meter, a second
+local NEVER = 1e9 -- reelFrames while it plays: captured goes on until the meter decides
+
+local fight -- the latest: { active, action, player, picture, strength, zone, speed, fish, target, retarget, meter }
+local hud
+
+local function finish(caught)
+    local action, player = fight.action, fight.player
+    fight.active = false
+    hud:close()
+    if caught then
+        action.reelFrames = 0 -- captured ends on its next frame and rodFight goes on to rodCatch, as the game's own
+    else
+        action:changeState("escape")
+        if not player:requestAction("rodReturnFloat", types.PlayerRequest.temp()) then
+            player:changeState("rodReturnFloat")
+        end
+    end
+end
+
+local function update(seconds)
+    if not (fight and fight.active) then
+        return
+    end
+    if fight.player:state() ~= "rodFight" or fight.action:state() ~= "captured" then
+        fight.active = false -- something else took over: the game goes on as it would
+        hud:close()
+        return
+    end
+    local room = (BAR - ZONE) / 2
+    fight.speed += (if hud:held("a") then LIFT else -FALL) * seconds
+    fight.zone += fight.speed * seconds
+    if math.abs(fight.zone) > room then
+        fight.zone, fight.speed = math.clamp(fight.zone, -room, room), 0
+    end
+
+    fight.retarget -= seconds * fight.strength
+    if fight.retarget <= 0 then
+        fight.target, fight.retarget = (math.random() * 2 - 1) * (BAR - FISH) / 2, 0.5 + math.random()
+    end
+    fight.fish += (fight.target - fight.fish) * math.min(1, seconds * 2 * fight.strength)
+
+    local inside = math.abs(fight.fish - fight.zone) < ZONE / 2
+    fight.meter = math.clamp(fight.meter + (if inside then FILL else -DRAIN * fight.strength) * seconds, 0, 1)
+    if fight.meter >= 1 or fight.meter <= 0 then
+        finish(fight.meter >= 1)
+    end
+end
+
+hud = screen.new({
+    hold = false, -- the player is in rodFight, which takes no other action: a menu's lock would not be given
+    guides = false,
+    sounds = false,
+    onBack = function() end, -- only the bar ends it
+    onUpdate = update,
+    build = function(root)
+        local box = root:panel({ x = 640, width = 200, height = BAR + 60, radius = 40, color = { 255, 250, 230 } })
+        local water = box:rect({ x = -20, width = 100, height = BAR, color = { 90, 150, 200 } })
+        water:rect({
+            width = 100, height = ZONE, color = { 120, 210, 90 }, alpha = 0.85,
+            y = function() return fight.zone end,
+        })
+        water:image({
+            width = FISH, texture = function() return fight.picture end, visible = function() return fight.picture ~= nil end,
+            y = function() return fight.fish end,
+        })
+        box:progress(function() return fight.meter end, {
+            x = 60, width = 24, height = BAR, vertical = true, color = { 250, 200, 60 },
+        })
+    end,
+})
+
+types.FishActionFieldActor.enterCaptured:after(function(action)
+    local player = acnh.player()
+    local fish = action.fish
+    if (fight and fight.active) or not player or not fish or player:state() ~= "rodFight" then
+        return -- not the local player's: theirs is the game's
+    end
+    local item = acnh.item(fish.item)
+    -- reelFrames is the game's own length of the fight, by the fish (hit's exec, 0x12b0df0)
+    local strength = math.clamp(action.reelFrames / 60, 0.6, 2) * settings.difficulty
+    print(`{item and item:name() or fish.item}: reelFrames {action.reelFrames}, strength {strength}`)
+    fight = {
+        active = true, action = action, player = player, picture = item and item:picture(), strength = strength,
+        zone = -(BAR - ZONE) / 2, speed = 0, fish = 0, target = 0, retarget = 0, meter = 0.3,
+    }
+    action.reelFrames = NEVER
+    hud:open()
+end)
+
+game.onUnload(function()
+    if fight and fight.active then
+        fight.action.reelFrames = 0 -- a fight the mod held ends as the game's
+    end
+end)
