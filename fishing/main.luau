@@ -9,8 +9,9 @@ local settings = game.settings({
 
 local BAR, ZONE, FISH = 560, 160, 64 -- heights
 local WATER, INSET = 100, 8 -- the water's width; the green bar keeps so far inside it
-local LIFT, FALL, TOP, BOUNCE = 900, 700, 450, 0.4 -- of the green bar: a second, its top speed, what a fall keeps
-local FILL, DRAIN = 0.35, 0.25 -- of the meter, a second
+local LIFT, FALL, TOP, BOUNCE = 1300, 1000, 800, 0.4 -- of the green bar: a second, its top speed, what a fall keeps
+local FILL, DRAIN = 0.35, 0.15 -- of the meter, a second
+local SWIM = 150 -- the fish's top speed, a second, by its strength: never as fast as the green bar
 local NEVER = 1e9 -- reelFrames while it plays: captured goes on until the meter decides
 local GRACE = 1 -- seconds at the start the fish keeps still and the meter waits
 
@@ -56,7 +57,8 @@ local function update(seconds)
     if fight.retarget <= 0 then
         fight.target, fight.retarget = (math.random() * 2 - 1) * (BAR - FISH) / 2, 0.5 + math.random()
     end
-    fight.fish += (fight.target - fight.fish) * math.min(1, seconds * 2 * fight.strength)
+    local step = SWIM * (1 + fight.strength) * seconds
+    fight.fish += math.clamp(fight.target - fight.fish, -step, step)
 
     local inside = math.abs(fight.fish - fight.zone) < ZONE / 2
     fight.meter = math.clamp(fight.meter + (if inside then FILL else -DRAIN * fight.strength) * seconds, 0, 1)
@@ -109,7 +111,7 @@ types.FishActionFieldActor.enterCaptured:after(function(action)
     end
     local item = acnh.item(fish.item)
     -- reelFrames is the game's own length of the fight, by the fish (hit's exec, 0x12b0df0)
-    local strength = math.clamp(action.reelFrames / 60, 0.6, 2) * settings.difficulty
+    local strength = math.clamp(action.reelFrames / 60, 0.6, 1.6) * settings.difficulty
     print(`{item and item:name() or fish.item}: reelFrames {action.reelFrames}, strength {strength}`)
     fight = {
         active = true, action = action, player = player, icon = item and item:icon(), strength = strength, grace = GRACE,
