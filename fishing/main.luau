@@ -11,8 +11,9 @@ local BAR, ZONE, FISH = 560, 140, 64 -- heights
 local LIFT, FALL = 1800, 1400 -- of the bar, a second
 local FILL, DRAIN = 0.35, 0.25 -- of the meter, a second
 local NEVER = 1e9 -- reelFrames while it plays: captured goes on until the meter decides
+local GRACE = 1 -- seconds at the start the fish keeps still and the meter waits
 
-local fight -- the latest: { active, action, player, picture, strength, zone, speed, fish, target, retarget, meter }
+local fight -- the latest: { active, action, player, icon, strength, grace, zone, speed, fish, target, retarget, meter }
 local hud
 
 local function finish(caught)
@@ -45,6 +46,10 @@ local function update(seconds)
         fight.zone, fight.speed = math.clamp(fight.zone, -room, room), 0
     end
 
+    if fight.grace > 0 then
+        fight.grace -= seconds
+        return
+    end
     fight.retarget -= seconds * fight.strength
     if fight.retarget <= 0 then
         fight.target, fight.retarget = (math.random() * 2 - 1) * (BAR - FISH) / 2, 0.5 + math.random()
@@ -72,7 +77,7 @@ hud = screen.new({
             y = function() return fight.zone end,
         })
         water:image({
-            width = FISH, texture = function() return fight.picture end, visible = function() return fight.picture ~= nil end,
+            width = FISH, texture = function() return fight.icon end, visible = function() return fight.icon ~= nil end,
             y = function() return fight.fish end,
         })
         box:progress(function() return fight.meter end, {
@@ -92,8 +97,8 @@ types.FishActionFieldActor.enterCaptured:after(function(action)
     local strength = math.clamp(action.reelFrames / 60, 0.6, 2) * settings.difficulty
     print(`{item and item:name() or fish.item}: reelFrames {action.reelFrames}, strength {strength}`)
     fight = {
-        active = true, action = action, player = player, picture = item and item:picture(), strength = strength,
-        zone = -(BAR - ZONE) / 2, speed = 0, fish = 0, target = 0, retarget = 0, meter = 0.3,
+        active = true, action = action, player = player, icon = item and item:icon(), strength = strength, grace = GRACE,
+        zone = 0, speed = 0, fish = 0, target = 0, retarget = 0, meter = 0.3,
     }
     action.reelFrames = NEVER
     hud:open()
