@@ -7,8 +7,9 @@ local settings = game.settings({
     { "difficulty", 1, min = 0.5, max = 2, step = 0.25, name = "Difficulty" },
 })
 
-local BAR, ZONE, FISH = 560, 140, 64 -- heights
-local LIFT, FALL = 1800, 1400 -- of the bar, a second
+local BAR, ZONE, FISH = 560, 160, 64 -- heights
+local WATER, INSET = 100, 8 -- the water's width; the green bar keeps so far inside it
+local LIFT, FALL, TOP, BOUNCE = 900, 700, 450, 0.4 -- of the green bar: a second, its top speed, what a fall keeps
 local FILL, DRAIN = 0.35, 0.25 -- of the meter, a second
 local NEVER = 1e9 -- reelFrames while it plays: captured goes on until the meter decides
 local GRACE = 1 -- seconds at the start the fish keeps still and the meter waits
@@ -39,11 +40,12 @@ local function update(seconds)
         hud:close()
         return
     end
-    local room = (BAR - ZONE) / 2
-    fight.speed += (if hud:held("a") then LIFT else -FALL) * seconds
+    local room = (BAR - ZONE) / 2 - INSET
+    fight.speed = math.clamp(fight.speed + (if hud:held("a") then LIFT else -FALL) * seconds, -TOP, TOP)
     fight.zone += fight.speed * seconds
     if math.abs(fight.zone) > room then
-        fight.zone, fight.speed = math.clamp(fight.zone, -room, room), 0
+        fight.speed = if fight.zone < 0 then -fight.speed * BOUNCE else 0
+        fight.zone = math.clamp(fight.zone, -room, room)
     end
 
     if fight.grace > 0 then
@@ -63,6 +65,19 @@ local function update(seconds)
     end
 end
 
+local RED, YELLOW, GREEN = { 230, 70, 60 }, { 250, 200, 60 }, { 110, 200, 80 }
+
+local function meterColor()
+    local from, to, t = RED, YELLOW, fight.meter * 2
+    if t > 1 then
+        from, to, t = YELLOW, GREEN, t - 1
+    end
+    local function mix(i)
+        return math.round(from[i] + (to[i] - from[i]) * t)
+    end
+    return { mix(1), mix(2), mix(3) }
+end
+
 hud = screen.new({
     hold = false, -- the player is in rodFight, which takes no other action: a menu's lock would not be given
     guides = false,
@@ -71,9 +86,9 @@ hud = screen.new({
     onUpdate = update,
     build = function(root)
         local box = root:panel({ x = 640, width = 200, height = BAR + 60, radius = 40, color = { 255, 250, 230 } })
-        local water = box:rect({ x = -20, width = 100, height = BAR, color = { 90, 150, 200 } })
-        water:rect({
-            width = 100, height = ZONE, color = { 120, 210, 90 }, alpha = 0.85,
+        local water = box:panel({ x = -20, width = WATER, height = BAR, radius = WATER / 2, color = { 90, 150, 200 } })
+        water:panel({
+            width = WATER - INSET * 2, height = ZONE, radius = (WATER - INSET * 2) / 2, color = { 120, 210, 90 }, alpha = 0.85,
             y = function() return fight.zone end,
         })
         water:image({
@@ -81,7 +96,7 @@ hud = screen.new({
             y = function() return fight.fish end,
         })
         box:progress(function() return fight.meter end, {
-            x = 60, width = 24, height = BAR, vertical = true, color = { 250, 200, 60 },
+            x = 60, width = 24, height = BAR, vertical = true, color = meterColor,
         })
     end,
 })
