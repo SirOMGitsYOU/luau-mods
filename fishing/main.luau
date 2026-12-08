@@ -11,7 +11,9 @@ local BAR, ZONE, FISH = 560, 160, 64 -- heights
 local WATER, INSET = 100, 8 -- the water's width; the green bar keeps so far inside it
 local LIFT, FALL, TOP, BOUNCE = 1300, 1000, 800, 0.4 -- of the green bar: a second, its top speed, what a fall keeps
 local FILL, DRAIN = 0.35, 0.15 -- of the meter, a second
-local SWIM = 150 -- the fish's top speed, a second, by its strength: never as fast as the green bar
+local SWIM = 100 -- the fish's top speed, a second, by its strength: never as fast as the green bar
+local DART = 120 -- how far a move of the fish goes, by its strength
+local REST, RESTLESS = 1, 1.5 -- seconds it keeps a spot: at least, and up to more
 local NEVER = 1e9 -- reelFrames while it plays: captured goes on until the meter decides
 local GRACE = 1 -- seconds at the start the fish keeps still and the meter waits
 
@@ -53,9 +55,11 @@ local function update(seconds)
         fight.grace -= seconds
         return
     end
-    fight.retarget -= seconds * fight.strength
+    fight.retarget -= seconds
     if fight.retarget <= 0 then
-        fight.target, fight.retarget = (math.random() * 2 - 1) * (BAR - FISH) / 2, 0.5 + math.random()
+        local reach, edge = DART * (1 + fight.strength), (BAR - FISH) / 2
+        fight.target = math.clamp(fight.fish + (math.random() * 2 - 1) * reach, -edge, edge)
+        fight.retarget = REST + math.random() * RESTLESS
     end
     local step = SWIM * (1 + fight.strength) * seconds
     fight.fish += math.clamp(fight.target - fight.fish, -step, step)
