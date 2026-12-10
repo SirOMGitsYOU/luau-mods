@@ -1,0 +1,6 @@
+{
+    "luau-lsp.platform.type": "standard",
+    "luau-lsp.sourcemap.enabled": false,
+    "luau-lsp.fflags.enableNewSolver": true,
+    "luau-lsp.types.definitionFiles": { "@modkit": "types/globals.d.luau" }
+}
