@@ -1,0 +1,43 @@
+name: Release mods
+
+on:
+  push:
+    branches: [main]
+    paths: ['mods/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: mods
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Zip and upload the changed mods
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title Mods --notes 'Each zip is a mod: unzip it into `mods`.'
+          assets=$(gh release view "$TAG" --json assets -q '.assets[].name')
+          # A manual run, or a push whose previous commit is unknown, zips every mod.
+          changed=$(git diff --name-only "${{ github.event.before }}" HEAD -- mods) || all=1
+          cd mods
+          for mod in */; do
+            mod=${mod%/}
+            if [ -n "$all" ] || ! grep -qx "$mod.zip" <<<"$assets" || grep -q "^mods/$mod/" <<<"$changed"; then
+              zip -qrX "$RUNNER_TEMP/$mod.zip" "$mod"
+              gh release upload "$TAG" "$RUNNER_TEMP/$mod.zip" --clobber
+              echo "uploaded $mod.zip"
+            fi
+          done
+          for asset in $assets; do
+            [ -d "${asset%.zip}" ] || gh release delete-asset "$TAG" "$asset" -y
+          done
