@@ -112,7 +112,7 @@ local function shelf(body, props)
     local grid
     grid = body:list({
         width = width, height = props.rows * SHELF_ROW[2], columns = SHELF_COLUMNS, rowHeight = SHELF_ROW[2], gap = 0,
-        count = props.count, onPress = props.onPress,
+        count = props.count, onPress = props.onPress, around = props.around,
         cell = function(cell, index)
             cell:part(SHELF, { onFrame = hide(SHELF_HIDDEN) })
             cell:image({ width = SHELF_ICON, height = SHELF_ICON, texture = function()
@@ -199,7 +199,9 @@ pick = screen.new({
             return if picker.search then `{#shownIds()} with "{picker.search}"` else "Pick an item"
         end, { size = 40, room = 64 })
         local list = shelf(column, {
-            rows = 4,
+            -- 8 lines of 8 cells (2 around) ran the screen's heap out making their animations (0x3b9bd90's new gives
+            -- nil, 0x3b9c5d0 reads it); 6 lines are fewer than the 7 of the pockets' grid, which builds
+            rows = 4, around = 1,
             count = function()
                 return #shownIds()
             end,

@@ -62,8 +62,8 @@ phone.app({
         end
 
         local line = column:row({ gap = 12 })
+        button(line, "-1 hour", function() travel(clock().time - HOUR) end)
         button(line, "+1 hour", function() travel(clock().time + HOUR) end)
-        button(line, "+6 hours", function() travel(clock().time + 6 * HOUR) end)
         line = column:row({ gap = 12 })
         button(line, "Next day", function()
             travel(((clock().time - NEW_DAY) // DAY + 1) * DAY + NEW_DAY)
